@@ -1,6 +1,6 @@
 // ===== ここをご自身のSupabase情報に書き換えてください =====
 const SUPABASE_URL = 'https://utgjevcsnbkwlbiycrjj.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_0nAtGv9-3gRTA7SC-1b-NA_3fwWKnc7';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV0Z2pldmNzbmJrd2xiaXljcmpqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNjA4NzUsImV4cCI6MjExMTYzNjg3NX0.v9jSkZCFgBxcmp6VnydquTPplX6ZsT_QTXQ19jS8cmY';
 // ========================================================
 
 const STORAGE_KEY = 'vocaloid_karaoke_user_state_v1';
@@ -70,20 +70,20 @@ async function fetchAllSongsFromSupabase() {
   let results = [];
 
   while (true) {
-    const apiKey = SUPABASE_ANON_KEY.trim();
     const headers = {
       apikey: apiKey,
+      Authorization: `Bearer ${apiKey}`,
       Range: `${from}-${from + pageSize - 1}`
     };
-    if (apiKey.startsWith('eyJ')) {
-      headers.Authorization = `Bearer ${apiKey}`;
-    }
 
     const res = await fetch(
-      `${SUPABASE_URL.trim().replace(/\/+$/, '')}/rest/v1/songs?select=*&order=view_count.desc`,
+      `${baseUrl}/rest/v1/songs?select=*&order=view_count.desc`,
       { headers }
     );
-    if (!res.ok) throw new Error(`Supabase読込エラー (${res.status})`);
+    if (!res.ok) {
+      const detail = await res.text();
+      throw new Error(`Supabase読込エラー (${res.status}): ${detail}`);
+    }
     const batch = await res.json();
     results = results.concat(batch);
     if (batch.length < pageSize) break;
