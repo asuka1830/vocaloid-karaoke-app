@@ -70,6 +70,7 @@ async function fetchAllSongsFromSupabase() {
   let results = [];
 
   while (true) {
+    const apiKey = SUPABASE_ANON_KEY.trim();
     const headers = {
       apikey: apiKey,
       Range: `${from}-${from + pageSize - 1}`
@@ -79,7 +80,7 @@ async function fetchAllSongsFromSupabase() {
     }
 
     const res = await fetch(
-      `${baseUrl}/rest/v1/songs?select=*&order=view_count.desc`,
+      `${SUPABASE_URL.trim().replace(/\/+$/, '')}/rest/v1/songs?select=*&order=view_count.desc`,
       { headers }
     );
     if (!res.ok) throw new Error(`Supabase読込エラー (${res.status})`);
