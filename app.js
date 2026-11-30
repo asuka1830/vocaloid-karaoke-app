@@ -1,5 +1,5 @@
 // ===== ここをご自身のSupabase情報に書き換えてください =====
-const SUPABASE_URL = 'https://utgjevcsnbkwlbiycrjj.supabase.co/rest/v1/';
+const SUPABASE_URL = 'https://utgjevcsnbkwlbiycrjj.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_0nAtGv9-3gRTA7SC-1b-NA_3fwWKnc7';
 // =========================================================
 
