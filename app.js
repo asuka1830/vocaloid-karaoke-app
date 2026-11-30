@@ -1,7 +1,7 @@
 // ===== ここをご自身のSupabase情報に書き換えてください =====
 const SUPABASE_URL = 'https://utgjevcsnbkwlbiycrjj.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_0nAtGv9-3gRTA7SC-1b-NA_3fwWKnc7';
-// =========================================================
+// ========================================================
 
 const STORAGE_KEY = 'vocaloid_karaoke_user_state_v1';
 const state = {
