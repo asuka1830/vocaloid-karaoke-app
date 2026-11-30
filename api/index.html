@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <title>ボカロカラオケ選曲ガチャ</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1>ボカロ選曲ガチャ</h1>
+    <span id="songCountBadge" class="badge">読込中...</span>
+  </header>
+
+  <nav class="tab-bar" role="tablist">
+    <button class="tab-btn active" data-tab="gacha">🎲 ガチャ</button>
+    <button class="tab-btn" data-tab="list">📋 一覧</button>
+    <button class="tab-btn" data-tab="net">🌐 ネット</button>
+    <button class="tab-btn" data-tab="history">🕒 履歴</button>
+  </nav>
+
+  <main class="container">
+    <!-- 共通フィルター（ガチャ・一覧で連動） -->
+    <section id="sharedFilters" class="panel">
+      <div class="filter-row">
+        <label>年代</label>
+        <select id="eraSelect">
+          <option value="all">全年代 (2006–2026)</option>
+          <option value="2006-2009">黎明期 (2006–2009)</option>
+          <option value="2010-2013">黄金期 (2010–2013)</option>
+          <option value="2014-2017">中期 (2014–2017)</option>
+          <option value="2018-2021">令和初期 (2018–2021)</option>
+          <option value="2022-2026">最新世代 (2022–2026)</option>
+        </select>
+      </div>
+      <div class="filter-row">
+        <label>キャラ</label>
+        <select id="vocaloidSelect">
+          <option value="">すべて</option>
+        </select>
+      </div>
+      <div class="chip-group">
+        <label class="toggle-chip"><input type="checkbox" id="filterJoy"> JOY配信タグのみ</label>
+        <label class="toggle-chip"><input type="checkbox" id="filterUnsung" checked> 未歌唱のみ</label>
+        <label class="toggle-chip"><input type="checkbox" id="filterFav"> ★お気に入りのみ</label>
+      </div>
+      <div class="filter-meta">
+        対象：<strong id="matchedCount">0</strong> 曲
+      </div>
+    </section>
+
+    <!-- 1. ガチャタブ -->
+    <section id="tab-gacha" class="tab-pane active">
+      <div class="mode-selector">
+        <button class="mode-btn" data-mode="super">🔥 超定番</button>
+        <button class="mode-btn active" data-mode="standard">⭐ 定番多め</button>
+        <button class="mode-btn" data-mode="random">🎲 完全ランダム</button>
+      </div>
+      <button id="drawBtn" class="primary-btn">ガチャを引く</button>
+      <div id="gachaResult"></div>
+    </section>
+
+    <!-- 2. 一覧タブ -->
+    <section id="tab-list" class="tab-pane">
+      <div class="search-box">
+        <input type="search" id="listSearchInput" placeholder="曲名・元タイトル・ボカロで絞り込み...">
+      </div>
+      <div id="listDetailArea"></div>
+      <div id="songListContainer" class="song-list"></div>
+    </section>
+
+    <!-- 3. ネット検索タブ -->
+    <section id="tab-net" class="tab-pane">
+      <div class="panel">
+        <div class="filter-row">
+          <label>フリーワード</label>
+          <input type="text" id="netKeyword" placeholder="ボカロP名・曲名など（空欄OK）">
+        </div>
+        <div class="filter-row two-col">
+          <div>
+            <label>年代</label>
+            <select id="netEra">
+              <option value="2006-2026">全年代</option>
+              <option value="2006-2009">2006–2009</option>
+              <option value="2010-2013">2010–2013</option>
+              <option value="2014-2017">2014–2017</option>
+              <option value="2018-2021">2018–2021</option>
+              <option value="2022-2026">2022–2026</option>
+            </select>
+          </div>
+          <div>
+            <label>キャラ</label>
+            <select id="netVocaloid">
+              <option value="">指定なし</option>
+              <option value="初音ミク">初音ミク</option>
+              <option value="鏡音リン">鏡音リン</option>
+              <option value="鏡音レン">鏡音レン</option>
+              <option value="巡音ルカ">巡音ルカ</option>
+              <option value="GUMI">GUMI</option>
+              <option value="IA">IA</option>
+              <option value="結月ゆかり">結月ゆかり</option>
+              <option value="重音テト">重音テト</option>
+              <option value="可不">可不</option>
+              <option value="ずんだもん">ずんだもん</option>
+              <option value="歌愛ユキ">歌愛ユキ</option>
+              <option value="v_flower">v flower</option>
+              <option value="音街ウナ">音街ウナ</option>
+              <option value="KAITO">KAITO</option>
+              <option value="MEIKO">MEIKO</option>
+            </select>
+          </div>
+        </div>
+        <div class="filter-row two-col">
+          <div>
+            <label>並び順</label>
+            <select id="netSort">
+              <option value="-viewCounter">再生数順</option>
+              <option value="-mylistCounter">マイリス数順</option>
+              <option value="-startTime">新着順</option>
+            </select>
+          </div>
+          <div class="align-end">
+            <label class="toggle-chip"><input type="checkbox" id="netJoyOnly"> JOYタグ絞り込み</label>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="netSearchBtn" class="primary-btn">ニコニコAPIで検索＆抽選</button>
+          <button id="netRetryBtn" class="secondary-btn" disabled>もう1回</button>
+        </div>
+        <p id="netStatus" class="status-text"></p>
+      </div>
+      <div id="netResult"></div>
+    </section>
+
+    <!-- 4. 履歴タブ -->
+    <section id="tab-history" class="tab-pane">
+      <div class="history-header">
+        <span>歌唱履歴（このスマホに保存）</span>
+        <button id="resetHistoryBtn" class="danger-btn">履歴リセット</button>
+      </div>
+      <div id="historyContainer" class="song-list"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
