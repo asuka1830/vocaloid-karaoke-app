@@ -1,6 +1,6 @@
 // ===== ここをご自身のSupabase情報に書き換えてください =====
 const SUPABASE_URL = 'https://utgjevcsnbkwlbiycrjj.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV0Z2pldmNzbmJrd2xiaXljcmpqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNjA4NzUsImV4cCI6MjExMTYzNjg3NX0.v9jSkZCFgBxcmp6VnydquTPplX6ZsT_QTXQ19jS8cmY';
+const SUPABASE_ANON_KEY = 'sb_publishable_0nAtGv9-3gRTA7SC-1b-NA_3fwWKnc7';
 // ========================================================
 
 const STORAGE_KEY = 'vocaloid_karaoke_user_state_v1';
