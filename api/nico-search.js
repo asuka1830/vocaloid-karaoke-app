@@ -3,6 +3,10 @@ module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
   if (req.method === 'OPTIONS') return res.status(200).end();
 
+  // 一時保存する取得ページ数（1ページ=最大100件。3なら最大300件、5なら最大500件）
+  const MAX_PAGES = 3;
+  const PAGE_LIMIT = 100;
+
   const {
     q = '',
     yearFrom = '2006',
@@ -12,7 +16,7 @@ module.exports = async function handler(req, res) {
     joyOnly = '0'
   } = req.query;
 
-  const buildUrl = (useJoy) => {
+  const buildUrl = (useJoy, offset = 0) => {
     const params = new URLSearchParams();
     const keyword = q.trim();
     params.set('q', keyword || 'VOCALOID');
@@ -22,7 +26,8 @@ module.exports = async function handler(req, res) {
       'contentId,title,tags,viewCounter,mylistCounter,startTime,thumbnailUrl'
     );
     params.set('_sort', sort);
-    params.set('_limit', '50');
+    params.set('_limit', String(PAGE_LIMIT));
+    params.set('_offset', String(offset));
     params.set('_context', 'vocaloid-karaoke-web');
 
     const filters = [
@@ -50,10 +55,10 @@ module.exports = async function handler(req, res) {
     return `https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search?${params.toString()}`;
   };
 
-  const fetchWithRetry = async (url, retries = 1) => {
+  const fetchWithRetry = async (url, retries = 1, timeoutMs = 6000) => {
     for (let attempt = 0; attempt <= retries; attempt++) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 8000);
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
         const response = await fetch(url, {
           headers: { 'User-Agent': 'VocaloidKaraokeApp/1.0' },
@@ -85,15 +90,40 @@ module.exports = async function handler(req, res) {
     return /歌ってみた|メドレー|作業用BGM|MMD|カバー|ニコカラ|弾いてみた|踊ってみた|UTAUカバー|替え歌/i.test(text);
   };
 
+  const fetchMultiPages = async (useJoy) => {
+    const firstJson = await fetchWithRetry(buildUrl(useJoy, 0), 1, 6000);
+    let rawItems = firstJson.data || [];
+
+    if (rawItems.length === PAGE_LIMIT && MAX_PAGES > 1) {
+      const offsets = [];
+      for (let p = 1; p < MAX_PAGES; p++) {
+        offsets.push(p * PAGE_LIMIT);
+      }
+      const extraResults = await Promise.allSettled(
+        offsets.map((offset) => fetchWithRetry(buildUrl(useJoy, offset), 0, 5000))
+      );
+      extraResults.forEach((result) => {
+        if (result.status === 'fulfilled' && Array.isArray(result.value.data)) {
+          rawItems = rawItems.concat(result.value.data);
+        }
+      });
+    }
+
+    const seen = new Set();
+    return rawItems.filter((item) => {
+      if (!item || !item.contentId || seen.has(item.contentId)) return false;
+      seen.add(item.contentId);
+      return !isExcluded(item);
+    });
+  };
+
   try {
     let fallbackUsed = false;
-    let json = await fetchWithRetry(buildUrl(joyOnly === '1'));
-    let rows = (json.data || []).filter((item) => !isExcluded(item));
+    let rows = await fetchMultiPages(joyOnly === '1');
 
     if (joyOnly === '1' && rows.length === 0) {
       fallbackUsed = true;
-      json = await fetchWithRetry(buildUrl(false));
-      rows = (json.data || []).filter((item) => !isExcluded(item));
+      rows = await fetchMultiPages(false);
     }
 
     const songs = rows.map((item) => ({
